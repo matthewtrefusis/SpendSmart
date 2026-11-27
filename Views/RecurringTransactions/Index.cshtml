@@ -1,0 +1,66 @@
+@model List<SpendSmart.Models.RecurringTransaction>
+
+@{
+    ViewData["Title"] = "Recurring transactions";
+}
+
+<div class="d-flex justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1>Recurring transactions</h1>
+        <p class="text-muted mb-0">Active schedules create transactions automatically when due while the app is running.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Add schedule</a>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">No recurring transaction schedules yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Description</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Frequency</th>
+                    <th scope="col">Next due</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var transaction in Model)
+                {
+                    <tr>
+                        <td>@transaction.Description</td>
+                        <td>@transaction.Type</td>
+                        <td>@(transaction.Category?.Name ?? "Uncategorised")</td>
+                        <td>£@transaction.Value.ToString("N2")</td>
+                        <td>@transaction.Frequency</td>
+                        <td>@transaction.NextDueDate.ToString("dd MMM yyyy")</td>
+                        <td>@(transaction.IsActive ? "Active" : "Paused")</td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <form asp-action="Toggle" asp-route-id="@transaction.Id" method="post">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">@(transaction.IsActive ? "Pause" : "Resume")</button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@transaction.Id" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

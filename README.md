@@ -5,7 +5,8 @@ SpendSmart is an ASP.NET Core MVC personal finance web app for tracking expenses
 ## Features
 
 - Track personal expenses
-- Monitor spending habits over time
+- Record dated income and expenses
+- Review monthly income, expenses, and net cash flow on the dashboard
 - Manage a simple, budget-focused workflow
 - Built using ASP.NET Core MVC
 - Clean and responsive front end using HTML, CSS, and a small amount of JavaScript

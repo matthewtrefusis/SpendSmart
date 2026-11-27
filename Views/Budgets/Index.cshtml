@@ -1,0 +1,115 @@
+@model SpendSmart.Models.BudgetViewModel
+
+@{
+    ViewData["Title"] = "Monthly budgets";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div>
+        <h1>Monthly budgets</h1>
+        <p class="text-muted mb-0">Set limits and compare them with your recorded spending.</p>
+    </div>
+    <form asp-action="Index" method="get" class="d-flex align-items-end gap-2">
+        <div>
+            <label for="month" class="form-label">Month</label>
+            <input id="month" name="month" type="month" class="form-control" value="@Model.Month.ToString("yyyy-MM")" />
+        </div>
+        <button type="submit" class="btn btn-primary">View</button>
+    </form>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<section class="card mb-4" aria-labelledby="overall-budget-heading">
+    <div class="card-body">
+        <h2 id="overall-budget-heading" class="h5">Overall monthly limit</h2>
+        <p>Spent: £@Model.ActualExpenses.ToString("N2")@(Model.OverallLimit.HasValue ? $" of £{Model.OverallLimit.Value:N2}" : string.Empty)</p>
+        @if (Model.OverallLimit.HasValue)
+        {
+            var percentage = Model.OverallLimit.Value > 0
+                ? Math.Min(100, (double)(Model.ActualExpenses / Model.OverallLimit.Value * 100))
+                : 0;
+            <div class="progress mb-3" role="progressbar" aria-label="Overall monthly budget used" aria-valuenow="@percentage" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar @(Model.ActualExpenses > Model.OverallLimit.Value ? "bg-danger" : "bg-success")" style="width: @percentage%"></div>
+            </div>
+            <form asp-action="Remove" method="post" class="d-inline">
+                <input type="hidden" name="month" value="@Model.Month.ToString("yyyy-MM")" />
+                <button type="submit" class="btn btn-outline-danger btn-sm">Remove limit</button>
+            </form>
+        }
+        <form asp-action="Set" method="post" class="row g-2 align-items-end mt-1">
+            <input type="hidden" name="month" value="@Model.Month.ToString("yyyy-MM")" />
+            <input type="hidden" name="categoryId" value="" />
+            <div class="col-sm-6 col-md-4">
+                <label for="overall-limit" class="form-label">Monthly limit (£)</label>
+                <input id="overall-limit" name="limit" type="number" min="0.01" step="0.01" class="form-control" value="@(Model.OverallLimit?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" required />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Save overall limit</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<h2 class="h4">Category limits</h2>
+@if (Model.Categories.Count == 0)
+{
+    <p class="text-muted">Add expense categories before setting category budgets.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var category in Model.Categories)
+        {
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                    <div class="flex-grow-1">
+                        <h3 class="h6 mb-1">@category.CategoryName</h3>
+                        <p class="text-muted mb-2">
+                            Spent £@category.ActualExpenses.ToString("N2")
+                            @if (category.Limit.HasValue)
+                            {
+                                <span>of £@category.Limit.Value.ToString("N2")</span>
+                            }
+                            else
+                            {
+                                <span>· No limit set</span>
+                            }
+                        </p>
+                        @if (category.Limit.HasValue)
+                        {
+                            var percentage = category.Limit.Value > 0
+                                ? Math.Min(100, (double)(category.ActualExpenses / category.Limit.Value * 100))
+                                : 0;
+                            <div class="progress" role="progressbar" aria-label="@category.CategoryName budget used" aria-valuenow="@percentage" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar @(category.ActualExpenses > category.Limit.Value ? "bg-danger" : "bg-success")" style="width: @percentage%"></div>
+                            </div>
+                        }
+                    </div>
+                    <div class="d-flex gap-2 align-items-end flex-wrap">
+                        <form asp-action="Set" method="post" class="d-flex gap-2 align-items-end">
+                            <input type="hidden" name="month" value="@Model.Month.ToString("yyyy-MM")" />
+                            <input type="hidden" name="categoryId" value="@category.CategoryId" />
+                            <div>
+                                <label for="limit-@category.CategoryId" class="form-label">Limit (£)</label>
+                                <input id="limit-@category.CategoryId" name="limit" type="number" min="0.01" step="0.01" class="form-control" value="@(category.Limit?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" required />
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </form>
+                        @if (category.Limit.HasValue)
+                        {
+                            <form asp-action="Remove" method="post">
+                                <input type="hidden" name="month" value="@Model.Month.ToString("yyyy-MM")" />
+                                <input type="hidden" name="categoryId" value="@category.CategoryId" />
+                                <button type="submit" class="btn btn-outline-danger">Remove</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,48 @@
+@model SpendSmart.Models.RecurringTransaction
+
+@{
+    ViewData["Title"] = "Add recurring transaction";
+}
+
+<h1>Add recurring transaction</h1>
+<p class="text-muted">The first transaction is created on the next due date. Schedules are processed while the app is running.</p>
+
+<div asp-validation-summary="All" class="text-danger"></div>
+<form asp-action="Create" method="post" class="mt-4">
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <input asp-for="Description" class="form-control" maxlength="100" />
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Value" class="form-label">Amount (£)</label>
+        <input asp-for="Value" type="number" min="0.01" step="0.01" class="form-control" />
+        <span asp-validation-for="Value" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Type" class="form-label"></label>
+        <select asp-for="Type" asp-items="Html.GetEnumSelectList<TransactionType>()" class="form-select"></select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="CategoryId" class="form-label">Category (optional)</label>
+        <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select">
+            <option value="">Uncategorised</option>
+        </select>
+        <span asp-validation-for="CategoryId" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Frequency" class="form-label"></label>
+        <select asp-for="Frequency" asp-items="Html.GetEnumSelectList<RecurrenceFrequency>()" class="form-select"></select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="NextDueDate" class="form-label">First due date</label>
+        <input asp-for="NextDueDate" type="date" class="form-control" />
+        <span asp-validation-for="NextDueDate" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Create schedule</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,14 +1,146 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">SpendSmart</h1>
-	<br />
-    <a asp-controller="Home" asp-action="Income" class="btn btn-primary">Income</a>
-    <a asp-controller="Home" asp-action="Expenses" class="btn btn-primary">Expenses</a>
-    <br />
-	<br />
-    <a asp-controller="Home" asp-action="CreateEditIncome" class="btn btn-secondary">Create/Edit Income</a>
-    <a asp-controller="Home" asp-action="CreateEditExpense" class="btn btn-secondary">Create/Edit Expense</a>
+@model SpendSmart.Models.DashboardViewModel
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="display-5 mb-1">SpendSmart</h1>
+        <p class="text-muted mb-0">Your monthly cash flow at a glance.</p>
+    </div>
+    <form asp-controller="Home" asp-action="Index" method="get" class="d-flex align-items-end gap-2">
+        <div>
+            <label for="month" class="form-label">Choose month</label>
+            <input id="month" name="month" type="month" class="form-control" value="@Model.Month.ToString("yyyy-MM")" />
+        </div>
+        <button type="submit" class="btn btn-primary">View</button>
+    </form>
 </div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a asp-controller="Home" asp-action="Index" asp-route-month="@Model.Month.AddMonths(-1).ToString("yyyy-MM")" class="btn btn-outline-secondary" aria-label="Previous month">&larr; Previous</a>
+    <h2 class="h4 mb-0">@Model.Month.ToString("MMMM yyyy")</h2>
+    <a asp-controller="Home" asp-action="Index" asp-route-month="@Model.Month.AddMonths(1).ToString("yyyy-MM")" class="btn btn-outline-secondary" aria-label="Next month">Next &rarr;</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 text-muted">Income</h2>
+                <p class="fs-3 fw-bold mb-0">£@Model.MonthlyIncome.ToString("N2")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 text-muted">Expenses</h2>
+                <p class="fs-3 fw-bold mb-0">£@Model.MonthlyExpenses.ToString("N2")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 text-muted">Net cash flow</h2>
+                <p class="fs-3 fw-bold mb-0 @(Model.NetCashFlow < 0 ? "text-danger" : "text-success")">£@Model.NetCashFlow.ToString("N2")</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a asp-controller="Home" asp-action="CreateEditIncome" class="btn btn-primary">Add income</a>
+    <a asp-controller="Home" asp-action="CreateEditExpense" class="btn btn-primary">Add expense</a>
+    <a asp-controller="Home" asp-action="Income" class="btn btn-outline-secondary">All income</a>
+    <a asp-controller="Home" asp-action="Expenses" class="btn btn-outline-secondary">All expenses</a>
+    <a asp-controller="Transactions" asp-action="Index" class="btn btn-outline-secondary">Filter transactions</a>
+    <a asp-controller="Budgets" asp-action="Index" asp-route-month="@Model.Month.ToString("yyyy-MM")" class="btn btn-outline-secondary">Manage budgets</a>
+</div>
+
+<section class="card mb-4" aria-labelledby="spending-trends-heading">
+    <div class="card-body">
+        <h2 id="spending-trends-heading" class="h4">Six-month cash flow trend</h2>
+        <div class="trend-legend mb-3">
+            <span><span class="trend-key trend-key-income"></span>Income</span>
+            <span><span class="trend-key trend-key-expense"></span>Expenses</span>
+        </div>
+        <div class="trend-chart" role="img" aria-label="Monthly income and expense comparison for the selected month and previous five months">
+            @foreach (var trend in Model.Trends)
+            {
+                <div class="trend-month">
+                    <div class="trend-bars">
+                        <div class="trend-bar trend-bar-income" style="height: @trend.IncomeHeight%;" title="Income £@trend.Income.ToString("N2")"></div>
+                        <div class="trend-bar trend-bar-expense" style="height: @trend.ExpenseHeight%;" title="Expenses £@trend.Expenses.ToString("N2")"></div>
+                    </div>
+                    <span class="small">@trend.Month.ToString("MMM")</span>
+                </div>
+            }
+        </div>
+        <div class="d-flex justify-content-between small text-muted mt-2">
+            <span>£0</span>
+            <span>Scale: highest monthly income or expense in this period</span>
+        </div>
+    </div>
+</section>
+
+@if (Model.OverallBudgetLimit.HasValue)
+{
+    var budgetPercentage = Model.OverallBudgetLimit.Value > 0
+        ? Math.Min(100, (double)(Model.OverallBudgetUsed / Model.OverallBudgetLimit.Value * 100))
+        : 0;
+    <section class="card mb-4" aria-labelledby="budget-summary-heading">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 id="budget-summary-heading" class="h5 mb-1">Monthly spending limit</h2>
+                    <p class="mb-0">£@Model.OverallBudgetUsed.ToString("N2") of £@Model.OverallBudgetLimit.Value.ToString("N2") spent</p>
+                </div>
+                <a asp-controller="Budgets" asp-action="Index" asp-route-month="@Model.Month.ToString("yyyy-MM")">Manage budgets</a>
+            </div>
+            <div class="progress mt-3" role="progressbar" aria-label="Monthly spending limit used" aria-valuenow="@budgetPercentage" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar @(Model.OverallBudgetUsed > Model.OverallBudgetLimit.Value ? "bg-danger" : "bg-success")" style="width: @budgetPercentage%"></div>
+            </div>
+        </div>
+    </section>
+}
+
+<section aria-labelledby="recent-transactions-heading">
+    <h2 id="recent-transactions-heading" class="h4">Recent transactions</h2>
+    @if (Model.RecentTransactions.Count == 0)
+    {
+        <p class="text-muted">No transactions recorded for this month yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Category</th>
+                        <th scope="col" class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var transaction in Model.RecentTransactions)
+                    {
+                        <tr>
+                            <td>@transaction.Date.ToString("dd MMM yyyy")</td>
+                            <td>@(transaction.IsIncome ? "Income" : "Expense")</td>
+                            <td>@transaction.Description</td>
+                            <td>@(transaction.CategoryName ?? "Uncategorised")</td>
+                            <td class="text-end @(transaction.IsIncome ? "text-success" : "text-body")">
+                                @(transaction.IsIncome ? "+" : "−")£@transaction.Value.ToString("N2")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
